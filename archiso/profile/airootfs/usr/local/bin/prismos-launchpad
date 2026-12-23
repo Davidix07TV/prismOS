@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  prismOS Arch - Launchpad: macOS-like application grid (rofi drun mode)
+# -----------------------------------------------------------------------------
+#  Same application list as the Spotlight launcher (rofi drun), but with a
+#  six-column icon grid. Bound to Super+A and available in the dock.
+# =============================================================================
+exec rofi -show drun -show-icons -drun-display-format "{name}" \
+    -theme /usr/share/prismos/rofi/launchpad.rasi "$@"

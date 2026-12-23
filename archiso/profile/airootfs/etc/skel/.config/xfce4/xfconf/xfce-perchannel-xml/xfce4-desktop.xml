@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- prismOS Arch: wallpaper and clean desktop (no icons, macOS style).
+<!-- prismOS Arch: macOS-like desktop.
+     Default wallpaper: original "flow" artwork (PNG, light + dark variants).
+     Desktop icons are enabled so the "Installa prismOS" launcher in
+     ~/Desktop is visible; special icons (Home, Trash, disks) stay hidden.
      Common monitor names are pre-seeded; prismos-first-login sets the
      wallpaper for the monitors actually detected at login. -->
 <channel name="xfce4-desktop" version="1.0">
@@ -7,43 +10,46 @@
     <property name="screen0" type="empty">
       <property name="monitor0" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper.svg"/>
+          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper-flow.png"/>
           <property name="image-style" type="int" value="5"/>
         </property>
       </property>
       <property name="monitorVirtual1" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper.svg"/>
+          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper-flow.png"/>
           <property name="image-style" type="int" value="5"/>
         </property>
       </property>
       <property name="monitorVGA-1" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper.svg"/>
+          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper-flow.png"/>
           <property name="image-style" type="int" value="5"/>
         </property>
       </property>
       <property name="monitorHDMI-1" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper.svg"/>
+          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper-flow.png"/>
           <property name="image-style" type="int" value="5"/>
         </property>
       </property>
       <property name="monitoreDP-1" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper.svg"/>
+          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper-flow.png"/>
           <property name="image-style" type="int" value="5"/>
         </property>
       </property>
       <property name="monitorLVDS-1" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper.svg"/>
+          <property name="last-image" type="string" value="/usr/share/backgrounds/prismos/wallpaper-flow.png"/>
           <property name="image-style" type="int" value="5"/>
         </property>
       </property>
     </property>
   </property>
   <property name="desktop-icons" type="empty">
+    <!-- 2 = show files in ~/Desktop (xfdesktop 4.20: 0 none, 1 windows, 2 files) -->
+    <property name="style" type="int" value="2"/>
+    <property name="icon-size" type="uint" value="48"/>
     <property name="file-icons" type="empty">
       <property name="show-home" type="bool" value="false"/>
       <property name="show-trash" type="bool" value="false"/>

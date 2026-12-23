@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  prismOS Arch - "About prismOS" dialog (macOS "About This Mac" style)
+# -----------------------------------------------------------------------------
+#  Shows the prismOS logo plus a short summary of the running system (kernel,
+#  CPU, memory, graphics, live or installed session).
+# =============================================================================
+set -uo pipefail
+
+ICON="/usr/share/icons/hicolor/scalable/apps/prismos-logo.svg"
+TITLE="Informazioni su prismOS"
+
+if ! command -v zenity >/dev/null 2>&1; then
+    echo "prismOS Arch - Xfce 4.20 + WhiteSur"
+    exit 0
+fi
+
+cpu="$(awk -F': ' '/^model name/ { print $2; exit }' /proc/cpuinfo 2>/dev/null || true)"
+[ -n "${cpu}" ] || cpu="sconosciuta"
+
+mem="$(awk '/^MemTotal:/ { printf "%.1f GB", $2 / 1048576 }' /proc/meminfo 2>/dev/null || true)"
+[ -n "${mem}" ] || mem="sconosciuta"
+
+gpu=""
+if command -v lspci >/dev/null 2>&1; then
+    gpu="$(lspci 2>/dev/null | awk -F': ' '/VGA compatible controller|3D controller/ { print $2; exit }' || true)"
+fi
+[ -n "${gpu}" ] || gpu="sconosciuta"
+
+kernel="$(uname -r 2>/dev/null || true)"
+if [ -d /run/archiso/airootfs ]; then
+    session="Live (ISO o USB)"
+else
+    session="Installato sul disco"
+fi
+
+icon_args=()
+[ -r "${ICON}" ] && icon_args=(--window-icon="${ICON}")
+
+text="prismOS Arch
+Desktop macOS-like: Xfce 4.20 con tema WhiteSur
+
+Kernel: ${kernel}
+CPU: ${cpu}
+Memoria: ${mem}
+Grafica: ${gpu}
+Sessione: ${session}"
+
+exec zenity --info --title="${TITLE}" "${icon_args[@]}" --width=460 \
+    --text="${text}" --ok-label="Chiudi"

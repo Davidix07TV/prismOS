@@ -1,0 +1,430 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  prismOS Arch - offline disk installer
+# -----------------------------------------------------------------------------
+#  Copies the running live system (squashfs at /run/archiso/airootfs) to a
+#  whole disk and installs GRUB for BIOS (MBR) or UEFI (GPT + ESP).
+#  No network is needed: every package is already in the live image.
+#
+#  Layout:
+#    UEFI: GPT, p1 = 1 GiB FAT32 ESP mounted at /efi, p2 = ext4 root (/boot on ext4)
+#    BIOS: MBR, p1 = ext4 root with the boot flag, GRUB in the MBR
+#
+#  Installed system: same desktop as the live image, autologin as prismos
+#  (locked password, passwordless sudo), zram swap, NetworkManager, LightDM,
+#  GRUB menu.  Log: /tmp/prismos-install.log
+# =============================================================================
+set -Eeuo pipefail
+
+SELF="$(readlink -f -- "${BASH_SOURCE[0]}")"
+LIVE_ROOT="/run/archiso/airootfs"
+TARGET="/mnt"
+LOG="/tmp/prismos-install.log"
+ICON="/usr/share/icons/hicolor/scalable/apps/prismos-installer.svg"
+TITLE="Installa prismOS"
+MIN_BYTES=$((6 * 1024 * 1024 * 1024))
+
+TARGET_DISK=""
+ROOT_PART=""
+ESP_PART=""
+UEFI=0
+PROGRESS_FD_OPEN=0
+PROGRESS_PID=""
+PROGRESS_DIR=""
+ZENITY_ICON_ARGS=()
+
+log() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >>"${LOG}" 2>/dev/null || true; }
+
+# --- re-run as root with the GUI environment (passwordless sudo) -------------
+if (( EUID != 0 )); then
+    if [[ -z "${DISPLAY:-}" ]]; then
+        echo "prismos-install: serve una sessione grafica (DISPLAY non impostato)." >&2
+        exit 1
+    fi
+    env_args=("GTK_THEME=WhiteSur-Light" "DISPLAY=${DISPLAY}")
+    for var in XAUTHORITY LANG LC_ALL XDG_DATA_DIRS; do
+        if [[ -n "${!var:-}" ]]; then
+            env_args+=("${var}=${!var}")
+        fi
+    done
+    # LightDM usually exports XAUTHORITY; fall back to the user's cookie file.
+    if [[ -z "${XAUTHORITY:-}" && -r "${HOME:-/home/prismos}/.Xauthority" ]]; then
+        env_args+=("XAUTHORITY=${HOME:-/home/prismos}/.Xauthority")
+    fi
+    exec sudo -n env "${env_args[@]}" "${SELF}" "$@"
+fi
+
+: >"${LOG}"
+log "prismos-install started (uid=${EUID}, DISPLAY=${DISPLAY:-?})"
+
+[[ -r "${ICON}" ]] && ZENITY_ICON_ARGS=(--window-icon="${ICON}")
+
+gui() { zenity --title="${TITLE}" "${ZENITY_ICON_ARGS[@]}" "$@"; }
+
+fail_dialog() { # fail_dialog <message>
+    if [[ -n "${DISPLAY:-}" ]] && command -v zenity >/dev/null 2>&1; then
+        gui --error --width=520 --text="$1" --ok-label="Chiudi" 2>/dev/null || true
+    fi
+    printf 'prismos-install: %s\n' "$1" >&2
+}
+
+if [[ ! -d "${LIVE_ROOT}" ]]; then
+    fail_dialog "Installa prismOS funziona solo dalla ISO live: il sistema deve girare da DVD o da chiavetta USB."
+    exit 1
+fi
+
+for tool in zenity rsync sfdisk partx findmnt lsblk mkfs.ext4 mkfs.vfat blockdev genfstab arch-chroot grub-install; do
+    if ! command -v "${tool}" >/dev/null 2>&1; then
+        fail_dialog "Strumento mancante nella ISO: ${tool}."
+        exit 1
+    fi
+done
+
+progress_close() {
+    if (( PROGRESS_FD_OPEN )); then
+        exec 3>&- 2>/dev/null || true
+        PROGRESS_FD_OPEN=0
+    fi
+    if [[ -n "${PROGRESS_PID}" ]]; then
+        local i
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+            kill -0 "${PROGRESS_PID}" 2>/dev/null || break
+            sleep 0.1
+        done
+        kill "${PROGRESS_PID}" 2>/dev/null || true
+        wait "${PROGRESS_PID}" 2>/dev/null || true
+        PROGRESS_PID=""
+    fi
+    if [[ -n "${PROGRESS_DIR}" && -d "${PROGRESS_DIR}" ]]; then
+        rm -rf -- "${PROGRESS_DIR}"
+        PROGRESS_DIR=""
+    fi
+}
+
+unmount_target() {
+    if mountpoint -q "${TARGET}" 2>/dev/null; then
+        umount -R "${TARGET}" 2>/dev/null || true
+    fi
+}
+
+on_exit() {
+    progress_close
+    unmount_target
+}
+
+on_error() {
+    local rc=$? line="${BASH_LINENO[0]:-?}"
+    trap - ERR EXIT
+    set +e
+    progress_close
+    unmount_target
+    log "ERROR at line ${line}, exit code ${rc}"
+    local tailtext=""
+    tailtext="$(tail -n 12 "${LOG}" 2>/dev/null | tr -d '\r')"
+    local msg
+    msg="$(printf 'Installazione non riuscita (errore %s, riga %s).\n\nIl disco potrebbe essere rimasto a metà: riavvia e riprova.\nLog completo: %s\n\nUltime righe del log:\n%s' "${rc}" "${line}" "${LOG}" "${tailtext}")"
+    if [[ -n "${DISPLAY:-}" ]] && command -v zenity >/dev/null 2>&1; then
+        zenity --error --title="${TITLE}" "${ZENITY_ICON_ARGS[@]}" --width=600 --text="${msg}" --ok-label="Chiudi" 2>/dev/null
+    fi
+    exit 1
+}
+trap on_exit EXIT
+trap on_error ERR
+
+# -----------------------------------------------------------------------------
+#  Disk discovery and confirmation
+# -----------------------------------------------------------------------------
+live_disk_name() {
+    local src disk
+    src="$(findmnt -no SOURCE --target /run/archiso/bootmnt 2>/dev/null | head -n1 || true)"
+    [[ -n "${src}" ]] || return 0
+    disk="$(lsblk -no PKNAME "${src}" 2>/dev/null | head -n1 || true)"
+    if [[ -z "${disk}" && "${src}" == /dev/* ]]; then
+        disk="$(basename "${src}")"
+    fi
+    printf '%s\n' "${disk}"
+}
+
+choose_disk() {
+    local live_disk name size type model human ro
+    local rows=()
+    live_disk="$(live_disk_name)"
+    log "live media disk: ${live_disk:-unknown}"
+    while read -r name size type model; do
+        [[ "${type}" == "disk" ]] || continue
+        case "${name}" in
+            loop*|ram*|zram*|sr*|fd*|nbd*|dm-*) continue ;;
+        esac
+        if [[ -n "${live_disk}" && "${name}" == "${live_disk}" ]]; then
+            continue
+        fi
+        ro="$(cat "/sys/block/${name}/ro" 2>/dev/null || echo 0)"
+        [[ "${ro}" == "1" ]] && continue
+        human="$(numfmt --to=iec-i --suffix=B "${size}" 2>/dev/null || echo "${size}")"
+        rows+=(FALSE "/dev/${name}" "${human}" "${model:-Disco ${name}}")
+    done < <(lsblk -dn -b -o NAME,SIZE,TYPE,MODEL 2>/dev/null)
+
+    if (( ${#rows[@]} == 0 )); then
+        fail_dialog "Nessun disco installabile trovato. Collega un disco interno o virtuale e riprova."
+        exit 1
+    fi
+
+    local selected=""
+    if ! selected="$(gui --list --radiolist --width=660 --height=340 \
+        --text="Scegli il disco su cui installare prismOS.
+Tutti i dati sul disco selezionato saranno cancellati." \
+        --column=" " --column="Disco" --column="Dimensione" --column="Modello" \
+        --print-column=2 --ok-label="Avanti" --cancel-label="Annulla" \
+        "${rows[@]}")"; then
+        log "disk selection cancelled"
+        exit 0
+    fi
+    if [[ -z "${selected}" ]]; then
+        exit 0
+    fi
+    TARGET_DISK="${selected}"
+}
+
+validate_disk() {
+    if [[ "${TARGET_DISK}" != /dev/* || ! -b "${TARGET_DISK}" ]]; then
+        fail_dialog "Disco non valido: ${TARGET_DISK}."
+        exit 1
+    fi
+    local size
+    size="$(blockdev --getsize64 "${TARGET_DISK}" 2>/dev/null || echo 0)"
+    if (( size < MIN_BYTES )); then
+        fail_dialog "Il disco ${TARGET_DISK} è troppo piccolo: servono almeno 6 GiB."
+        exit 1
+    fi
+    local part mp
+    while read -r part; do
+        [[ -n "${part}" ]] || continue
+        mp="$(lsblk -no MOUNTPOINT "${part}" 2>/dev/null | tr -d ' ' || true)"
+        if [[ -n "${mp}" ]]; then
+            fail_dialog "Il disco ${TARGET_DISK} ha una partizione montata (${part} su ${mp}). Smontala e riprova."
+            exit 1
+        fi
+        swapoff "${part}" 2>/dev/null || true
+    done < <(lsblk -lnpo NAME,TYPE "${TARGET_DISK}" 2>/dev/null | awk '$2 == "part" { print $1 }')
+}
+
+confirm_disk() {
+    local text="Installare prismOS su ${TARGET_DISK}?
+
+ATTENZIONE: TUTTI I DATI SUL DISCO SARANNO CANCELLATI.
+Partizioni, sistema e bootloader saranno riscritti.
+
+L'operazione non si può annullare."
+    if ! gui --question --width=520 --default-cancel \
+        --text="${text}" --ok-label="Cancella e installa" --cancel-label="Annulla"; then
+        log "install cancelled at confirmation"
+        exit 0
+    fi
+}
+
+# -----------------------------------------------------------------------------
+#  Progress window (zenity reads "percent" and "# text" lines from a FIFO)
+# -----------------------------------------------------------------------------
+progress_start() {
+    PROGRESS_DIR="$(mktemp -d "${TMPDIR:-/tmp}/prismos-install.XXXXXX")"
+    local fifo="${PROGRESS_DIR}/progress"
+    mkfifo "${fifo}"
+    zenity --progress --title="${TITLE}" "${ZENITY_ICON_ARGS[@]}" --width=500 \
+        --auto-close --no-cancel --text="Preparazione dell'installazione..." \
+        <"${fifo}" &
+    PROGRESS_PID=$!
+    # Read-write open never blocks, even if zenity could not start.
+    exec 3<>"${fifo}"
+    PROGRESS_FD_OPEN=1
+}
+
+progress() { # progress <percent> <message>
+    if (( PROGRESS_FD_OPEN )); then
+        printf '%s\n# %s\n' "$1" "$2" >&3 || true
+    fi
+    log "PROGRESS $1%: $2"
+}
+
+run() {
+    log "+ $*"
+    "$@" >>"${LOG}" 2>&1
+}
+
+part_name() { # part_name <disk> <partition-number>
+    if [[ "$1" =~ [0-9]$ ]]; then
+        printf '%sp%s\n' "$1" "$2"
+    else
+        printf '%s%s\n' "$1" "$2"
+    fi
+}
+
+setup_partition_names() {
+    if (( UEFI )); then
+        ESP_PART="$(part_name "${TARGET_DISK}" 1)"
+        ROOT_PART="$(part_name "${TARGET_DISK}" 2)"
+    else
+        ROOT_PART="$(part_name "${TARGET_DISK}" 1)"
+    fi
+}
+
+# -----------------------------------------------------------------------------
+#  Installation steps
+# -----------------------------------------------------------------------------
+partition_disk() {
+    progress 8 "Creazione della tabella delle partizioni su ${TARGET_DISK}..."
+    local layout
+    if (( UEFI )); then
+        layout=$'label: gpt\nstart=2048, size=1G, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="ESP"\ntype=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="prismOS"\n'
+    else
+        layout=$'label: dos\nstart=2048, type=83, bootable\n'
+    fi
+    log "sfdisk layout for ${TARGET_DISK}:"
+    printf '%s' "${layout}" >>"${LOG}"
+    printf '%s' "${layout}" | sfdisk --wipe always --wipe-partitions always --quiet "${TARGET_DISK}" >>"${LOG}" 2>&1
+    udevadm settle 2>/dev/null || true
+    partx -u "${TARGET_DISK}" >>"${LOG}" 2>&1 || blockdev --rereadpt "${TARGET_DISK}" >>"${LOG}" 2>&1 || true
+    udevadm settle 2>/dev/null || true
+
+    local n
+    for n in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+        if [[ -b "${ROOT_PART}" ]] && { (( UEFI == 0 )) || [[ -b "${ESP_PART}" ]]; }; then
+            return 0
+        fi
+        sleep 0.5
+        udevadm settle 2>/dev/null || true
+    done
+    log "partition devices did not appear: root=${ROOT_PART} esp=${ESP_PART:-none}"
+    false
+}
+
+format_and_mount() {
+    progress 20 "Formattazione delle partizioni..."
+    run mkfs.ext4 -F -L prismos "${ROOT_PART}"
+    if (( UEFI )); then
+        run mkfs.vfat -F 32 -n ESP "${ESP_PART}"
+    fi
+    progress 28 "Montaggio del disco di destinazione..."
+    if mountpoint -q "${TARGET}"; then
+        log "${TARGET} is already a mount point"
+        false
+    fi
+    run mount "${ROOT_PART}" "${TARGET}"
+    if (( UEFI )); then
+        # ESP at /efi keeps /boot (kernel, initramfs, GRUB modules) on ext4.
+        run mkdir -p "${TARGET}/efi"
+        run mount "${ESP_PART}" "${TARGET}/efi"
+    fi
+}
+
+copy_system() {
+    progress 38 "Copia del sistema sul disco (può richiedere qualche minuto)..."
+    run rsync -aHAX "${LIVE_ROOT}/" "${TARGET}/"
+    progress 72 "Configurazione del sistema installato..."
+}
+
+configure_system() {
+    # fstab with UUIDs
+    : >"${TARGET}/etc/fstab"
+    genfstab -U "${TARGET}" >>"${TARGET}/etc/fstab" 2>>"${LOG}"
+    if [[ ! -s "${TARGET}/etc/fstab" ]]; then
+        log "genfstab produced an empty fstab"
+        false
+    fi
+
+    # The live image boots with the archiso hooks; the installed system needs
+    # the standard hooks. mkinitcpio reads every /etc/mkinitcpio.conf.d/*.conf.
+    rm -f "${TARGET}/etc/mkinitcpio.conf.d/archiso.conf"
+    mkdir -p "${TARGET}/etc/mkinitcpio.conf.d"
+    cat >"${TARGET}/etc/mkinitcpio.conf.d/prismos-installed.conf" <<'EOF'
+# prismOS Arch installed system: standard initramfs hooks (no archiso live hooks).
+HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck)
+EOF
+
+    cat >"${TARGET}/etc/hosts" <<'EOF'
+# Static table lookup for hostnames (prismOS Arch).
+127.0.0.1   localhost
+::1         localhost
+127.0.1.1   prismos.localdomain prismos
+EOF
+    printf 'KEYMAP=us\n' >"${TARGET}/etc/vconsole.conf"
+
+    # GRUB defaults: short menu, quiet boot, prismOS as menu distributor.
+    if [[ -f "${TARGET}/etc/default/grub" ]]; then
+        sed -i \
+            -e 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=3/' \
+            -e 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet"/' \
+            -e 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="prismOS"/' \
+            "${TARGET}/etc/default/grub"
+        grep -q '^GRUB_TIMEOUT=' "${TARGET}/etc/default/grub" || printf 'GRUB_TIMEOUT=3\n' >>"${TARGET}/etc/default/grub"
+        grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' "${TARGET}/etc/default/grub" || printf 'GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet"\n' >>"${TARGET}/etc/default/grub"
+        grep -q '^GRUB_DISTRIBUTOR=' "${TARGET}/etc/default/grub" || printf 'GRUB_DISTRIBUTOR="prismOS"\n' >>"${TARGET}/etc/default/grub"
+    fi
+
+    progress 78 "Generazione dell'initramfs e attivazione dei servizi..."
+    run arch-chroot "${TARGET}" mkinitcpio -P
+    : >"${TARGET}/etc/machine-id"
+    run arch-chroot "${TARGET}" systemd-machine-id-setup
+    run arch-chroot "${TARGET}" systemctl enable lightdm.service NetworkManager.service bluetooth.service systemd-timesyncd.service
+}
+
+install_bootloader() {
+    progress 86 "Installazione del bootloader GRUB..."
+    if (( UEFI )); then
+        if ! run arch-chroot "${TARGET}" grub-install --target=x86_64-efi --efi-directory=/efi --bootloader-id=prismOS; then
+            log "primary UEFI grub-install failed; trying the removable fallback path"
+            run arch-chroot "${TARGET}" grub-install --target=x86_64-efi --efi-directory=/efi --bootloader-id=prismOS --removable
+        else
+            # Also install EFI/BOOT/BOOTX64.EFI so the disk boots even when the
+            # firmware does not keep the NVRAM entry.
+            run arch-chroot "${TARGET}" grub-install --target=x86_64-efi --efi-directory=/efi --bootloader-id=prismOS --removable || true
+        fi
+    else
+        run arch-chroot "${TARGET}" grub-install --target=i386-pc --boot-directory=/boot "${TARGET_DISK}"
+    fi
+    progress 93 "Generazione della configurazione di GRUB..."
+    run arch-chroot "${TARGET}" grub-mkconfig -o /boot/grub/grub.cfg
+}
+
+finish_install() {
+    progress 97 "Sincronizzazione e smontaggio..."
+    sync
+    umount -R "${TARGET}"
+    progress 100 "Installazione completata."
+    sleep 0.6
+    progress_close
+}
+
+main() {
+    choose_disk
+    validate_disk
+    confirm_disk
+
+    if [[ -d /sys/firmware/efi ]]; then
+        UEFI=1
+    fi
+    log "target=${TARGET_DISK} uefi=${UEFI}"
+    setup_partition_names
+
+    progress_start
+    partition_disk
+    format_and_mount
+    copy_system
+    configure_system
+    install_bootloader
+    finish_install
+
+    local text
+    text="Installazione completata!
+
+prismOS è stato installato su ${TARGET_DISK}.
+Rimuovi la ISO o la chiavetta USB e riavvia il computer."
+
+    if gui --question --width=520 --text="${text}" --ok-label="Riavvia ora" --cancel-label="Chiudi"; then
+        log "reboot requested"
+        systemctl reboot >>"${LOG}" 2>&1 || true
+    else
+        log "install finished, user chose not to reboot"
+    fi
+}
+
+main "$@"

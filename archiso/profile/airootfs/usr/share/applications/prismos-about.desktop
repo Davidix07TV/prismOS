@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Informazioni su prismOS
+Comment=Mostra la versione e l'hardware del computer
+Exec=/usr/local/bin/prismos-about
+Icon=prismos-logo
+Terminal=false
+StartupNotify=true
+Categories=System;
+Keywords=about;informazioni;prismOS;

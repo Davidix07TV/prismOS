@@ -46,6 +46,9 @@ jobs:
           bash -n scripts/build_archiso.sh
           bash -n archiso/profile/profiledef.sh
           bash -n archiso/profile/airootfs/usr/local/bin/prismos-first-login
+          bash -n archiso/profile/airootfs/usr/local/bin/prismos-install
+          bash -n archiso/profile/airootfs/usr/local/bin/prismos-about
+          bash -n archiso/profile/airootfs/usr/local/bin/prismos-launchpad
 
       - name: Static profile checks (files, packages, XML, skel wiring)
         run: ./scripts/build_archiso.sh --check --verbose

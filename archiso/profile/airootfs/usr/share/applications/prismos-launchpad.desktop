@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Launchpad
+Comment=Griglia di tutte le applicazioni
+Exec=/usr/local/bin/prismos-launchpad
+Icon=prismos-launchpad
+Terminal=false
+StartupNotify=true
+Categories=Utility;
+Keywords=launchpad;apps;applicazioni;

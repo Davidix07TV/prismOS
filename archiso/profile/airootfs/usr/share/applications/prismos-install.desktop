@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Installa prismOS
+Comment=Installa prismOS sul disco del computer
+Exec=/usr/local/bin/prismos-install
+Icon=prismos-installer
+Terminal=false
+StartupNotify=true
+Categories=System;Settings;
+Keywords=install;disk;prismOS;

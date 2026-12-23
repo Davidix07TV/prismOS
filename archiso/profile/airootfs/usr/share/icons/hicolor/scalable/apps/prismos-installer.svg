@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Installa prismOS">
+  <!-- prismOS Arch installer icon: download arrow into a disk bay on a macOS-like tile -->
+  <defs>
+    <linearGradient id="tileBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6eaf4"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f6bff"/>
+      <stop offset="0.5" stop-color="#9b54ff"/>
+      <stop offset="1" stop-color="#ff5f8f"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="27" fill="url(#tileBg)"/>
+  <rect x="7.5" y="7.5" width="113" height="113" rx="25.5" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="3"/>
+  <!-- disk bay -->
+  <rect x="28" y="80" width="72" height="24" rx="8" fill="url(#accent)"/>
+  <rect x="40" y="88" width="28" height="7" rx="3.5" fill="#ffffff" opacity="0.55"/>
+  <circle cx="88" cy="92" r="3.6" fill="#ffffff"/>
+  <!-- download arrow -->
+  <path d="M64 26v40" fill="none" stroke="#1d1d1f" stroke-width="9" stroke-linecap="round"/>
+  <path d="M46 53l18 20 18-20" fill="none" stroke="#1d1d1f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

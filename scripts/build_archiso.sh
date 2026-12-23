@@ -143,10 +143,23 @@ run_checks() {
         airootfs/etc/lightdm/lightdm.conf airootfs/etc/lightdm/lightdm-gtk-greeter.conf
         airootfs/etc/pam.d/lightdm-autologin
         airootfs/usr/local/bin/prismos-first-login
+        airootfs/usr/local/bin/prismos-install
+        airootfs/usr/local/bin/prismos-about
+        airootfs/usr/local/bin/prismos-launchpad
         airootfs/usr/share/icons/prismos-menu.svg
+        airootfs/usr/share/icons/hicolor/scalable/apps/prismos-installer.svg
+        airootfs/usr/share/icons/hicolor/scalable/apps/prismos-logo.svg
+        airootfs/usr/share/icons/hicolor/scalable/apps/prismos-launchpad.svg
         airootfs/usr/share/backgrounds/prismos/wallpaper.svg
         airootfs/usr/share/backgrounds/prismos/wallpaper-dark.svg
+        airootfs/usr/share/backgrounds/prismos/wallpaper-flow.png
+        airootfs/usr/share/backgrounds/prismos/wallpaper-flow-dark.png
         airootfs/usr/share/prismos/rofi/prismos.rasi
+        airootfs/usr/share/prismos/rofi/launchpad.rasi
+        airootfs/usr/share/applications/prismos-install.desktop
+        airootfs/usr/share/applications/prismos-about.desktop
+        airootfs/usr/share/applications/prismos-launchpad.desktop
+        airootfs/etc/skel/Desktop/installa-prismos.desktop
     )
     for f in "${required[@]}"; do
         [[ -f "${PROFILE_DIR}/${f}" ]] || die "missing profile file: archiso/profile/${f}"
@@ -154,15 +167,22 @@ run_checks() {
     ok "required profile files (${#required[@]})"
 
     # 2. shell syntax
-    bash -n "${PROFILE_DIR}/profiledef.sh" || die "profiledef.sh: bash syntax error"
-    bash -n "${AIROOTFS}/usr/local/bin/prismos-first-login" || die "prismos-first-login: bash syntax error"
+    local sh
+    for sh in \
+        "${PROFILE_DIR}/profiledef.sh" \
+        "${AIROOTFS}/usr/local/bin/prismos-first-login" \
+        "${AIROOTFS}/usr/local/bin/prismos-install" \
+        "${AIROOTFS}/usr/local/bin/prismos-about" \
+        "${AIROOTFS}/usr/local/bin/prismos-launchpad"; do
+        bash -n "${sh}" || die "bash syntax error: ${sh#${REPO_ROOT}/}"
+    done
     ok "bash syntax"
 
     # 3. package list and mandatory packages
     local pkg_count
     pkg_count="$(grep -cEv '^[[:space:]]*(#|$)' "${PROFILE_DIR}/packages.x86_64" || true)"
     [[ "${pkg_count}" -ge 20 ]] || die "packages.x86_64 looks truncated (${pkg_count} packages)"
-    for f in linux-lts mkinitcpio mkinitcpio-archiso syslinux base networkmanager lightdm lightdm-gtk-greeter plank rofi xfce4-panel xfce4-whiskermenu-plugin firefox inter-font; do
+    for f in linux-lts mkinitcpio mkinitcpio-archiso syslinux base networkmanager lightdm lightdm-gtk-greeter plank rofi xfce4-panel xfce4-whiskermenu-plugin firefox inter-font grub efibootmgr rsync zenity arch-install-scripts parole pragha orage catfish gst-libav; do
         grep -qx "${f}" "${PROFILE_DIR}/packages.x86_64" || die "mandatory package missing from packages.x86_64: ${f}"
     done
     local dupes
@@ -227,11 +247,33 @@ PY
     local skel="${AIROOTFS}/etc/skel"
     grep -q '/usr/share/icons/prismos-menu.svg' "${skel}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml" || die "panel XML: prismOS menu icon not referenced"
     grep -q '/usr/share/prismos/rofi/prismos.rasi' "${skel}/.config/rofi/config.rasi" || die "rofi config: theme path missing"
-    grep -q '/usr/share/backgrounds/prismos/wallpaper.svg' "${skel}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" || die "desktop XML: wallpaper not referenced"
-    grep -q '/usr/share/backgrounds/prismos/wallpaper.svg' "${AIROOTFS}/etc/lightdm/lightdm-gtk-greeter.conf" || die "greeter config: wallpaper not referenced"
+    local desktop_xml="${skel}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+    grep -q '/usr/share/backgrounds/prismos/wallpaper-flow.png' "${desktop_xml}" || die "desktop XML: default wallpaper not referenced"
+    grep -q 'name="style" type="int" value="2"' "${desktop_xml}" || die "desktop XML: desktop icon style (files) not enabled"
+    grep -q '/usr/share/backgrounds/prismos/wallpaper-flow.png' "${AIROOTFS}/etc/lightdm/lightdm-gtk-greeter.conf" || die "greeter config: wallpaper not referenced"
+    grep -q 'wallpaper-flow.png' "${AIROOTFS}/usr/local/bin/prismos-first-login" || die "first-login helper: default wallpaper not referenced"
     grep -q '/usr/local/bin/prismos-first-login' "${skel}/.config/autostart/prismos-first-login.desktop" || die "autostart: first-login helper not referenced"
     grep -q 'Theme=WhiteSur-Light' "${skel}/.config/plank/dock1/settings" || die "plank settings: WhiteSur-Light theme not selected"
+    grep -q '/usr/local/bin/prismos-launchpad' "${skel}/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml" || die "keyboard shortcuts: Launchpad (Super+A) not bound"
+    grep -q '/usr/share/prismos/rofi/launchpad.rasi' "${AIROOTFS}/usr/local/bin/prismos-launchpad" || die "launchpad: rofi theme path missing"
     ok "skel configuration cross-references"
+
+    # 7b. application entries and the desktop installer icon point at existing scripts
+    local entry exec_path
+    for entry in \
+        "${AIROOTFS}/usr/share/applications/prismos-install.desktop" \
+        "${AIROOTFS}/usr/share/applications/prismos-about.desktop" \
+        "${AIROOTFS}/usr/share/applications/prismos-launchpad.desktop" \
+        "${AIROOTFS}/etc/skel/Desktop/installa-prismos.desktop"; do
+        [[ -f "${entry}" ]] || die "missing desktop entry: ${entry#${AIROOTFS}/}"
+        exec_path="$(sed -n 's/^Exec=//p' "${entry}" | head -n1)"
+        [[ -n "${exec_path}" && -x "${AIROOTFS}${exec_path}" ]] || die "desktop entry ${entry#${AIROOTFS}/}: Exec target missing or not executable: ${exec_path}"
+        grep -q '^Type=Application$' "${entry}" || die "desktop entry ${entry#${AIROOTFS}/}: Type=Application missing"
+        grep -q '^Name=' "${entry}" || die "desktop entry ${entry#${AIROOTFS}/}: Name missing"
+        grep -q '^Icon=' "${entry}" || die "desktop entry ${entry#${AIROOTFS}/}: Icon missing"
+    done
+    grep -q '/usr/local/bin/prismos-install' "${skel}/Desktop/installa-prismos.desktop" || die "desktop icon: installer not referenced"
+    ok "desktop entries and desktop installer icon"
 
     # 8. dock launchers reference desktop files shipped by the package list
     local launcher desktop
@@ -246,13 +288,16 @@ PY
             org.xfce.ristretto.desktop) grep -qx ristretto "${PROFILE_DIR}/packages.x86_64" || die "dock: ristretto.desktop but package missing" ;;
             atril.desktop) grep -qx atril "${PROFILE_DIR}/packages.x86_64" || die "dock: atril.desktop but package missing" ;;
             xfce-settings-manager.desktop) grep -qx xfce4-settings "${PROFILE_DIR}/packages.x86_64" || die "dock: settings desktop but xfce4-settings missing" ;;
+            prismos-launchpad.desktop) [[ -f "${AIROOTFS}/usr/share/applications/prismos-launchpad.desktop" ]] || die "dock: launchpad desktop entry missing" ;;
             *) die "dock: unchecked desktop entry ${desktop} in $(basename "${launcher}")" ;;
         esac
     done
     ok "dock launchers match packages"
 
     # 9. file_permissions targets exist in airootfs (mkarchiso would warn)
-    for f in /etc/shadow /etc/sudoers.d/10-prismos /usr/local/bin/prismos-first-login; do
+    for f in /etc/shadow /etc/sudoers.d/10-prismos /usr/local/bin/prismos-first-login \
+             /usr/local/bin/prismos-install /usr/local/bin/prismos-about /usr/local/bin/prismos-launchpad \
+             /etc/skel/Desktop/installa-prismos.desktop; do
         [[ -e "${AIROOTFS}${f}" ]] || die "file_permissions target missing in airootfs: ${f}"
     done
     ok "file_permissions targets"
@@ -263,6 +308,19 @@ PY
         [[ "${sha}" =~ ^[0-9a-f]{40}$ ]] || die "theme pin is not a 40-char commit SHA: ${sha}"
     done
     ok "theme pins (40-char commit SHAs)"
+
+    # 11. disk installer wiring: offline copy, partition tools, BIOS + UEFI GRUB
+    local installer="${AIROOTFS}/usr/local/bin/prismos-install"
+    local needle
+    for needle in '/run/archiso/airootfs' 'sfdisk' 'mkfs.ext4' 'mkfs.vfat' 'genfstab' \
+                  'rsync' 'arch-chroot' 'mkinitcpio -P' 'grub-install --target=i386-pc' \
+                  'grub-install --target=x86_64-efi' 'grub-mkconfig' 'systemctl enable lightdm.service'; do
+        grep -qF -- "${needle}" "${installer}" || die "prismos-install: expected step missing: ${needle}"
+    done
+    for f in grub efibootmgr rsync zenity arch-install-scripts dosfstools e2fsprogs archlinux-keyring pacman-mirrorlist; do
+        grep -qx "${f}" "${PROFILE_DIR}/packages.x86_64" || die "prismos-install needs package missing from packages.x86_64: ${f}"
+    done
+    ok "disk installer (offline copy, BIOS + UEFI GRUB)"
 }
 
 # -----------------------------------------------------------------------------
@@ -425,7 +483,7 @@ build_iso() {
         echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
         echo "profile=archiso/profile"
         echo "kernel=linux-lts"
-        echo "desktop=Xfce 4.20 + WhiteSur (GTK3, x86-64 baseline)"
+        echo "desktop=Xfce 4.20 + WhiteSur (GTK3, x86-64 baseline), installer=prismos-install (BIOS+UEFI)"
         echo "packages=${pkg_count}"
         echo "git_commit=$(git -C "${REPO_ROOT}" rev-parse --short HEAD 2>/dev/null || echo unknown)"
         echo "themes=WhiteSur-gtk@${GTK_THEME_REF:0:12} WhiteSur-icon@${ICON_THEME_REF:0:12} WhiteSur-cursors@${CURSOR_THEME_REF:0:12}"

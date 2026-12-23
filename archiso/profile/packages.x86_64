@@ -2,9 +2,10 @@
 #  prismOS Arch - packages installed in the live image
 # -----------------------------------------------------------------------------
 #  Rule: only packages from the official [core] / [extra] repositories, all
-#  built for the plain x86-64 baseline (no Qt 6 / KDE / GNOME stack).
+#  built for the plain x86-64 baseline (no Qt 6 / KDE / GNOME desktop).
 #  The desktop is GTK3 (Xfce 4.20) so the image also runs on CPUs without
 #  SSE4.2 / POPCNT (Pentium P6100, Celeron P4500, first-gen Core mobile).
+#  The disk installer dialogs use zenity (GTK4 + libadwaita libraries only).
 # =============================================================================
 
 # --- base system and kernel --------------------------------------------------
@@ -17,6 +18,16 @@ amd-ucode
 mkinitcpio
 mkinitcpio-archiso
 syslinux
+
+# --- disk installer (prismOS -> internal disk) -------------------------------
+arch-install-scripts
+grub
+efibootmgr
+rsync
+zenity
+# package updates in the installed system
+archlinux-keyring
+pacman-mirrorlist
 
 # --- storage and filesystems ------------------------------------------------
 dosfstools
@@ -85,6 +96,11 @@ ristretto
 galculator
 atril
 xarchiver
+parole
+pragha
+orage
+catfish
+gst-libav
 
 # --- networking --------------------------------------------------------------
 networkmanager

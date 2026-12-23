@@ -11,7 +11,7 @@
 iso_name="prismos"
 iso_label="PRISMOS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="prismOS <https://github.com/Davidix07TV/prismOS>"
-iso_application="prismOS Arch - macOS-like Xfce live system"
+iso_application="prismOS Arch - macOS-like Xfce live system with disk installer"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="prismos"
 buildmodes=('iso')
@@ -32,4 +32,9 @@ file_permissions=(
   ["/etc/shadow"]="0:0:400"
   ["/etc/sudoers.d/10-prismos"]="0:0:440"
   ["/usr/local/bin/prismos-first-login"]="0:0:755"
+  ["/usr/local/bin/prismos-install"]="0:0:755"
+  ["/usr/local/bin/prismos-about"]="0:0:755"
+  ["/usr/local/bin/prismos-launchpad"]="0:0:755"
+  # The desktop launcher must be executable so xfdesktop/Thunar runs it.
+  ["/etc/skel/Desktop/installa-prismos.desktop"]="0:0:755"
 )

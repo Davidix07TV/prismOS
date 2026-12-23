@@ -9,7 +9,8 @@
 # =============================================================================
 set -uo pipefail
 
-WALLPAPER="/usr/share/backgrounds/prismos/wallpaper.svg"
+WALLPAPER="/usr/share/backgrounds/prismos/wallpaper-flow.png"
+[ -r "${WALLPAPER}" ] || WALLPAPER="/usr/share/backgrounds/prismos/wallpaper.svg"
 [ -r "${WALLPAPER}" ] || exit 0
 command -v xfconf-query >/dev/null 2>&1 || exit 0
 
