@@ -108,7 +108,7 @@ Options:
   -h, --help        Show this help
 
 Build host requirements (inside the Arch container or an Arch machine):
-  pacman -S --needed archiso openssl sassc glib2 libxml2 imagemagick sudo which
+  pacman -S --needed archiso openssl sassc glib2 gtk3 libxml2 imagemagick sudo which
 
 Result:
   output/archiso/prismos-<YYYY.MM.DD>-x86_64.iso
@@ -356,13 +356,13 @@ require_build_tools() {
         command -v "${c}" >/dev/null 2>&1 || missing+=("${c}")
     done
     if (( SKIP_THEMES == 0 )); then
-        for c in sassc glib-compile-resources xmllint magick sudo; do
+        for c in sassc glib-compile-resources gtk-update-icon-cache xmllint magick sudo; do
             command -v "${c}" >/dev/null 2>&1 || missing+=("${c}")
         done
     fi
     if (( ${#missing[@]} > 0 )); then
         printf '[build_archiso] ERROR: missing build tools: %s\n' "${missing[*]}" >&2
-        printf '  On Arch:  sudo pacman -S --needed archiso openssl sassc glib2 libxml2 imagemagick sudo which\n' >&2
+        printf '  On Arch:  sudo pacman -S --needed archiso openssl sassc glib2 gtk3 libxml2 imagemagick sudo which\n' >&2
         printf '  In CI:    .github/workflows/build-archiso.yml installs them in archlinux:base-devel\n' >&2
         exit 1
     fi

@@ -67,7 +67,7 @@ jobs:
           pacman-key --init
           pacman-key --populate archlinux
           pacman -Syu --noconfirm --needed \
-            archiso openssl sassc glib2 libxml2 imagemagick sudo which
+            archiso openssl sassc glib2 gtk3 libxml2 imagemagick sudo which
 
       - name: Build ISO
         shell: bash
