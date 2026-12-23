@@ -187,6 +187,7 @@ Useful shortcuts and commands in the live session:
 | Build fails: `package not found` | Arch rolling renamed/dropped a package | update `archiso/profile/packages.x86_64`, run `--check` |
 | `mkarchiso` permission / loop errors | not root or container not privileged | use `sudo`, or `--privileged` on the Arch container |
 | Black screen at X start | GPU driver / compositing issue | at boot add `nomodeset`; disable compositing in *Settings → Window Manager Tweaks* |
+| Greeter asks for a password instead of automatic login | LightDM user session failed to start (missing `session-wrapper` falls back to the non-existent `lightdm-session`) | keep `session-wrapper=/etc/lightdm/Xsession` in `lightdm.conf` (`--check` enforces it); inspect `journalctl -b -u lightdm` |
 | No wallpaper at first login | monitor name not pre-seeded | log out/in (autostart helper sets it) or right-click desktop → *Desktop Settings* |
 | No dock | Plank did not start | run `plank &`, check `~/.config/autostart/plank.desktop` |
 | `Super+Space` does nothing | shortcut conflict | *Settings → Keyboard → Application Shortcuts*: bind `rofi -show drun -show-icons` |

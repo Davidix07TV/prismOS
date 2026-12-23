@@ -210,7 +210,15 @@ PY
     grep -q '^prismos:x:1000:1000:.*:/home/prismos:/bin/bash$' "${AIROOTFS}/etc/passwd" || die "passwd: prismos entry missing or wrong"
     grep -q '^prismos:!' "${AIROOTFS}/etc/shadow" || die "shadow: prismos password is not locked"
     grep -qx 'g prismos 1000' "${AIROOTFS}/etc/sysusers.d/prismos.conf" || die "sysusers drop-in: prismos group missing"
-    grep -q '^autologin-user=prismos$' "${AIROOTFS}/etc/lightdm/lightdm.conf" || die "lightdm.conf: autologin-user not set to prismos"
+    local lightdm_conf="${AIROOTFS}/etc/lightdm/lightdm.conf"
+    grep -q '^autologin-user=prismos$' "${lightdm_conf}" || die "lightdm.conf: autologin-user not set to prismos"
+    grep -q '^autologin-user-timeout=0$' "${lightdm_conf}" || die "lightdm.conf: autologin-user-timeout=0 missing"
+    grep -q '^autologin-session=xfce$' "${lightdm_conf}" || die "lightdm.conf: autologin-session=xfce missing"
+    grep -q '^user-session=xfce$' "${lightdm_conf}" || die "lightdm.conf: user-session=xfce missing"
+    grep -q '^greeter-session=lightdm-gtk-greeter$' "${lightdm_conf}" || die "lightdm.conf: greeter-session missing"
+    # Without session-wrapper LightDM uses the upstream default "lightdm-session",
+    # which does not exist on Arch: the autologin session dies and the greeter is shown.
+    grep -q '^session-wrapper=/etc/lightdm/Xsession$' "${lightdm_conf}" || die "lightdm.conf: session-wrapper=/etc/lightdm/Xsession missing (autologin would fall back to the greeter)"
     grep -q 'pam_permit.so' "${AIROOTFS}/etc/pam.d/lightdm-autologin" || die "lightdm-autologin PAM: pam_permit.so missing"
     grep -q 'NOPASSWD: ALL' "${AIROOTFS}/etc/sudoers.d/10-prismos" || die "sudoers drop-in: NOPASSWD rule missing"
     ok "user prismos, locked password, LightDM autologin, passwordless sudo"
