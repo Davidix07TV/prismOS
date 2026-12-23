@@ -82,7 +82,7 @@ every push to `main` / `arena/**` and on manual dispatch:
 ### 3.2 On an Arch Linux machine
 
 ```bash
-sudo pacman -S --needed archiso openssl sassc glib2 libxml2 imagemagick sudo which
+sudo pacman -S --needed archiso openssl sassc glib2 libxml2 imagemagick gtk-update-icon-cache sudo which
 sudo ./scripts/build_archiso.sh
 ```
 
@@ -91,7 +91,7 @@ sudo ./scripts/build_archiso.sh
 ```bash
 docker run --rm --privileged -v "$PWD:/repo" -w /repo archlinux:base-devel bash -c '
   pacman-key --init && pacman-key --populate archlinux && \
-  pacman -Syu --noconfirm --needed archiso openssl sassc glib2 libxml2 imagemagick sudo which && \
+  pacman -Syu --noconfirm --needed archiso openssl sassc glib2 libxml2 imagemagick gtk-update-icon-cache sudo which && \
   ./scripts/build_archiso.sh --out-dir /repo/output/archiso'
 ```
 
@@ -183,7 +183,7 @@ Useful shortcuts and commands in the live session:
 
 | Symptom | Cause | Remedy |
 |---|---|---|
-| Build fails: missing tool | Build host lacks archiso or theme deps | `sudo pacman -S --needed archiso openssl sassc glib2 libxml2 imagemagick sudo which` |
+| Build fails: missing tool | Build host lacks archiso or theme deps | `sudo pacman -S --needed archiso openssl sassc glib2 libxml2 imagemagick gtk-update-icon-cache sudo which` |
 | Build fails: `package not found` | Arch rolling renamed/dropped a package | update `archiso/profile/packages.x86_64`, run `--check` |
 | `mkarchiso` permission / loop errors | not root or container not privileged | use `sudo`, or `--privileged` on the Arch container |
 | Black screen at X start | GPU driver / compositing issue | at boot add `nomodeset`; disable compositing in *Settings → Window Manager Tweaks* |
