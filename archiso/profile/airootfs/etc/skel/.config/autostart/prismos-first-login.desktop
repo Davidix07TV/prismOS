@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=prismOS first-login polish
+Comment=Sets the wallpaper on every detected monitor
+Exec=/usr/local/bin/prismos-first-login
+OnlyShowIn=XFCE;
+NoDisplay=true
+StartupNotify=false
+Terminal=false
+Hidden=false

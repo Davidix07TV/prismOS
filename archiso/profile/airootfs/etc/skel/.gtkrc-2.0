@@ -1,0 +1,10 @@
+# prismOS Arch - GTK2 compatibility (same look as GTK3)
+gtk-theme-name = "WhiteSur-Light"
+gtk-icon-theme-name = "WhiteSur"
+gtk-font-name = "Inter 10"
+gtk-cursor-theme-name = "WhiteSur-cursors"
+gtk-cursor-theme-size = 24
+gtk-xft-antialias = 1
+gtk-xft-hinting = 1
+gtk-xft-hintstyle = "hintslight"
+gtk-xft-rgba = "rgb"

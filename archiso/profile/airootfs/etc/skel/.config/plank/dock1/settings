@@ -1,0 +1,17 @@
+[PlankDockPreferences]
+# prismOS Arch - macOS-like dock: bottom, centred, always visible.
+CurrentWorkspaceOnly=false
+IconSize=48
+HideMode=0
+UnhideDelay=0
+HideDelay=300
+Monitor=
+Theme=WhiteSur-Light
+LockItems=false
+Position=3
+Alignment=3
+ItemsAlignment=3
+ShowDockItem=false
+AutoPinning=true
+ZoomEnabled=true
+ZoomPercent=125

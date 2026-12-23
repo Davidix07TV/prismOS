@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="prismOS Arch dark wallpaper">
+  <!-- prismOS Arch - original abstract "folded dunes" wallpaper (dark). -->
+  <defs>
+    <linearGradient id="nightsky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#060a20"/>
+      <stop offset="0.38" stop-color="#131a4f"/>
+      <stop offset="0.7" stop-color="#3a1f74"/>
+      <stop offset="1" stop-color="#6a2266"/>
+    </linearGradient>
+    <linearGradient id="ridgeA" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#7a3bd6"/>
+      <stop offset="0.5" stop-color="#c03a8a"/>
+      <stop offset="1" stop-color="#ff8a5c"/>
+    </linearGradient>
+    <linearGradient id="ridgeB" x1="0" y1="0" x2="1" y2="0.5">
+      <stop offset="0" stop-color="#3b2a9e"/>
+      <stop offset="0.55" stop-color="#7a2f9e"/>
+      <stop offset="1" stop-color="#c04a7a"/>
+    </linearGradient>
+    <linearGradient id="ridgeC" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#1b1a5e"/>
+      <stop offset="0.55" stop-color="#241a66"/>
+      <stop offset="1" stop-color="#14154a"/>
+    </linearGradient>
+    <linearGradient id="ridgeD" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0a0b24"/>
+      <stop offset="0.6" stop-color="#0c0d2a"/>
+      <stop offset="1" stop-color="#151038"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe9ff" stop-opacity="0.9"/>
+      <stop offset="0.4" stop-color="#ff7ad0" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff7ad0" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="85"/>
+    </filter>
+    <filter id="soft2" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#nightsky)"/>
+
+  <g filter="url(#soft)">
+    <ellipse cx="430" cy="740" rx="560" ry="300" fill="#6a3dff" opacity="0.62"/>
+    <ellipse cx="1080" cy="680" rx="520" ry="320" fill="#ff3f8f" opacity="0.45"/>
+    <ellipse cx="1640" cy="430" rx="470" ry="340" fill="#ff9a4d" opacity="0.34"/>
+    <ellipse cx="700" cy="140" rx="430" ry="210" fill="#4b5bff" opacity="0.4"/>
+  </g>
+  <circle cx="1430" cy="400" r="320" fill="url(#moon)"/>
+
+  <path d="M0 640 C 280 520 520 545 820 645 C 1120 745 1400 700 1920 515 L1920 1080 L0 1080 Z" fill="url(#ridgeA)" opacity="0.72"/>
+  <path d="M0 640 C 280 520 520 545 820 645 C 1120 745 1400 700 1920 515" fill="none" stroke="#ffc9e6" stroke-opacity="0.38" stroke-width="4" filter="url(#soft2)"/>
+
+  <path d="M0 790 C 300 695 600 705 900 805 C 1240 915 1540 860 1920 690 L1920 1080 L0 1080 Z" fill="url(#ridgeB)" opacity="0.82"/>
+  <path d="M0 790 C 300 695 600 705 900 805 C 1240 915 1540 860 1920 690" fill="none" stroke="#ff9fd6" stroke-opacity="0.28" stroke-width="3"/>
+
+  <path d="M0 885 C 360 805 700 845 1040 905 C 1380 965 1660 945 1920 865 L1920 1080 L0 1080 Z" fill="url(#ridgeC)" opacity="0.96"/>
+  <path d="M0 885 C 360 805 700 845 1040 905 C 1380 965 1660 945 1920 865" fill="none" stroke="#9aa6ff" stroke-opacity="0.24" stroke-width="3"/>
+
+  <path d="M0 1005 C 400 945 820 955 1180 995 C 1500 1029 1730 1015 1920 975 L1920 1080 L0 1080 Z" fill="url(#ridgeD)"/>
+  <path d="M0 1005 C 400 945 820 955 1180 995 C 1500 1029 1730 1015 1920 975" fill="none" stroke="#7f8cff" stroke-opacity="0.2" stroke-width="3"/>
+</svg>

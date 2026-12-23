@@ -1,0 +1,7 @@
+button-icon=/usr/share/icons/prismos-menu.svg
+button-title=
+show-button-icon=true
+show-button-title=false
+launcher-show-description=false
+launcher-show-tooltip=false
+confirm-session-command=false

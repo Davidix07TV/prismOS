@@ -1,0 +1,99 @@
+# =============================================================================
+#  prismOS Arch - build workflow (archiso path, independent from ChromiumOS)
+# -----------------------------------------------------------------------------
+#  validate  - free GitHub-hosted runner: bash syntax + static profile checks
+#              (scripts/build_archiso.sh --check). Minutes, no privileges.
+#
+#  build     - creates the macOS-like Xfce live ISO with mkarchiso inside a
+#              privileged archlinux:base-devel container on ubuntu-latest.
+#              archiso needs loop devices, mounts and chroot: the container is
+#              started with --privileged. Unlike the ChromiumOS build this
+#              fits a standard hosted runner (no 150 GB checkout, no hours of
+#              compilation): the ISO is uploaded as a workflow artifact.
+#
+#  Triggers: push to main/arena branches and manual workflow_dispatch.
+#  Result:   Actions -> build-archiso -> run -> Artifacts:
+#            prismOS-arch-<run_number> (prismos-<date>-x86_64.iso + .sha256 + .info)
+# =============================================================================
+
+name: build-archiso
+
+on:
+  push:
+    branches:
+      - main
+      - "arena/**"
+  workflow_dispatch:
+
+concurrency:
+  group: build-archiso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate archiso profile
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout prismOS
+        uses: actions/checkout@v5
+
+      - name: Bash syntax
+        run: |
+          bash -n scripts/build_archiso.sh
+          bash -n archiso/profile/profiledef.sh
+          bash -n archiso/profile/airootfs/usr/local/bin/prismos-first-login
+
+      - name: Static profile checks (files, packages, XML, skel wiring)
+        run: ./scripts/build_archiso.sh --check --verbose
+
+  build:
+    name: Build prismOS Arch ISO
+    needs: validate
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+    timeout-minutes: 90
+    steps:
+      - name: Checkout prismOS
+        uses: actions/checkout@v5
+
+      - name: Install archiso and theme build dependencies
+        run: |
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syu --noconfirm --needed \
+            archiso sassc glib2 libxml2 imagemagick sudo which
+
+      - name: Build ISO
+        run: |
+          ./scripts/build_archiso.sh --out-dir "${GITHUB_WORKSPACE}/out" --verbose
+
+      - name: Show artifacts
+        if: always()
+        run: |
+          ls -lh out/ || true
+          for f in out/*.iso.info; do
+            if [ -f "$f" ]; then cat "$f"; fi
+          done
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prismOS-arch-${{ github.run_number }}
+          path: |
+            out/prismos-*.iso
+            out/prismos-*.iso.sha256
+            out/prismos-*.iso.info
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prismOS-arch-build-logs-${{ github.run_number }}
+          path: out/build-archiso-*.log
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" role="img" aria-label="prismOS Arch light wallpaper">
+  <!-- prismOS Arch - original abstract "folded dunes" wallpaper (light).
+       No macOS artwork is used: layered gradient ridges in sunset colours. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe1cd"/>
+      <stop offset="0.32" stop-color="#ffa9bd"/>
+      <stop offset="0.62" stop-color="#b07cff"/>
+      <stop offset="1" stop-color="#28418f"/>
+    </linearGradient>
+    <linearGradient id="ridgeA" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#ffc27a"/>
+      <stop offset="0.45" stop-color="#ff6f9f"/>
+      <stop offset="1" stop-color="#8a58e8"/>
+    </linearGradient>
+    <linearGradient id="ridgeB" x1="0" y1="0" x2="1" y2="0.5">
+      <stop offset="0" stop-color="#ff8fa8"/>
+      <stop offset="0.5" stop-color="#a66bff"/>
+      <stop offset="1" stop-color="#3a4fc4"/>
+    </linearGradient>
+    <linearGradient id="ridgeC" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#6d55d8"/>
+      <stop offset="0.55" stop-color="#3b3aa8"/>
+      <stop offset="1" stop-color="#1b2a78"/>
+    </linearGradient>
+    <linearGradient id="ridgeD" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1a1f5c"/>
+      <stop offset="0.6" stop-color="#141a4c"/>
+      <stop offset="1" stop-color="#25246e"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6e8" stop-opacity="0.95"/>
+      <stop offset="0.45" stop-color="#ffd9b0" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd9b0" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="80"/>
+    </filter>
+    <filter id="soft2" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+
+  <!-- atmospheric glow -->
+  <g filter="url(#soft)">
+    <ellipse cx="470" cy="720" rx="560" ry="300" fill="#ffb36b" opacity="0.72"/>
+    <ellipse cx="1080" cy="640" rx="520" ry="320" fill="#ff4f93" opacity="0.55"/>
+    <ellipse cx="1620" cy="430" rx="470" ry="340" fill="#4f4bff" opacity="0.55"/>
+    <ellipse cx="720" cy="150" rx="430" ry="210" fill="#ffe9d2" opacity="0.6"/>
+  </g>
+  <circle cx="1430" cy="420" r="330" fill="url(#sun)"/>
+
+  <!-- far ridge -->
+  <path d="M0 640 C 280 520 520 545 820 645 C 1120 745 1400 700 1920 515 L1920 1080 L0 1080 Z" fill="url(#ridgeA)" opacity="0.88"/>
+  <path d="M0 640 C 280 520 520 545 820 645 C 1120 745 1400 700 1920 515" fill="none" stroke="#fff3e6" stroke-opacity="0.5" stroke-width="4" filter="url(#soft2)"/>
+
+  <!-- middle ridges -->
+  <path d="M0 790 C 300 695 600 705 900 805 C 1240 915 1540 860 1920 690 L1920 1080 L0 1080 Z" fill="url(#ridgeB)" opacity="0.9"/>
+  <path d="M0 790 C 300 695 600 705 900 805 C 1240 915 1540 860 1920 690" fill="none" stroke="#ffe1ef" stroke-opacity="0.38" stroke-width="3"/>
+
+  <path d="M0 885 C 360 805 700 845 1040 905 C 1380 965 1660 945 1920 865 L1920 1080 L0 1080 Z" fill="url(#ridgeC)" opacity="0.95"/>
+  <path d="M0 885 C 360 805 700 845 1040 905 C 1380 965 1660 945 1920 865" fill="none" stroke="#cfd0ff" stroke-opacity="0.28" stroke-width="3"/>
+
+  <!-- foreground ridge -->
+  <path d="M0 1005 C 400 945 820 955 1180 995 C 1500 1029 1730 1015 1920 975 L1920 1080 L0 1080 Z" fill="url(#ridgeD)"/>
+  <path d="M0 1005 C 400 945 820 955 1180 995 C 1500 1029 1730 1015 1920 975" fill="none" stroke="#8ea2ff" stroke-opacity="0.22" stroke-width="3"/>
+</svg>

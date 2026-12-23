@@ -1,0 +1,63 @@
+/* prismOS Arch - Spotlight-like rofi theme (rounded, translucent dark panel) */
+
+* {
+    font: "Inter 11";
+    background-color: rgba(28, 28, 32, 0.90);
+    foreground: #f5f5f7;
+    selected: rgba(255, 255, 255, 0.16);
+}
+
+window {
+    width: 620px;
+    border: 0px;
+    border-radius: 18px;
+    background-color: @background-color;
+    padding: 14px;
+}
+
+mainbox {
+    children: [ inputbar, listview ];
+    spacing: 10px;
+}
+
+inputbar {
+    children: [ prompt, entry ];
+    background-color: rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+    padding: 10px 14px;
+    spacing: 8px;
+}
+
+prompt {
+    text-color: rgba(255, 255, 255, 0.55);
+}
+
+entry {
+    text-color: @foreground;
+}
+
+listview {
+    lines: 8;
+    columns: 1;
+    spacing: 4px;
+    scrollbar: false;
+}
+
+element {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+element selected {
+    background-color: @selected;
+}
+
+element-icon {
+    size: 30px;
+}
+
+element-text {
+    text-color: @foreground;
+    vertical-align: 0.5;
+}

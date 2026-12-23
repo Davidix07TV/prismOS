@@ -1,0 +1,10 @@
+  prismOS Arch - live desktop (macOS-like Xfce)
+
+  User:      prismos (autologin, no password)
+  Sudo:      passwordless (live session)
+  Spotlight: Super+Space opens rofi
+  Files:     Thunar in the dock; removable drives appear there
+  Network:   Wi-Fi icon in the top-right menu bar
+
+  This is a live system: everything runs from RAM and is lost on reboot.
+  The ChromiumOS-based prismOS build lives in scripts/build_iso.sh.

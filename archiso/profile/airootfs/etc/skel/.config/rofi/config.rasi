@@ -1,0 +1,10 @@
+/* prismOS Arch - Spotlight-style launcher (rofi drun) */
+configuration {
+    modi: "drun";
+    show-icons: true;
+    terminal: "xfce4-terminal";
+    drun-display-format: "{icon} {name}";
+    case-sensitive: false;
+}
+
+@theme "/usr/share/prismos/rofi/prismos.rasi"

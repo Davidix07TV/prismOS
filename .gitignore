@@ -17,6 +17,12 @@ chroot/
 *.xz
 *.iso
 
+# --- percorsi archiso: temi WhiteSur e cache scaricati a build time ----------
+archiso/profile/airootfs/usr/share/themes/
+archiso/profile/airootfs/usr/share/icons/WhiteSur*/
+archiso/profile/airootfs/usr/share/plank/themes/WhiteSur-*/
+.prismos-archiso-themes/
+
 # --- staging e temporanei -----------------------------------------------------
 .tmp/
 tmp/

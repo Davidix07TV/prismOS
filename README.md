@@ -196,6 +196,7 @@ prismOS/
 ├── README.md                     this document
 ├── LICENSE                       MIT, with scope boundaries vs third parties
 ├── assets/prismos-logo.svg       vector brand mark
+├── archiso/profile/              archiso path: macOS-like Xfce live ISO (independent from ChromiumOS)
 ├── docs/
 │   ├── architecture.md           Portage layering, pipeline, systemd units, runtime layout
 │   ├── edizioni.md               extended comparison of the four editions
@@ -215,6 +216,7 @@ prismOS/
 │   └── {edu,home,work,slim,pro}.conf contract read by build_iso.sh
 └── scripts/
     ├── build_iso.sh              interactive and unattended build of the five editions
+    ├── build_archiso.sh          archiso build of the macOS-like Xfce live ISO (--check, --skip-themes)
     ├── set_edu_policy.sh         Route A / Route B (Chromium + branded policy paths)
     ├── sync_overlays.sh          --edition --check --list --diff --clean
     ├── verify_legacy_cpu.sh      ISA floor on ELF/PE, rootfs, board, image
@@ -336,6 +338,30 @@ boot and touches no partition) and the no-credit-card options (Azure for
 Students, local VM).
 
 </div>
+
+---
+
+<div align="center">
+
+<h1><a id="archiso"></a>Alternative: prismOS Arch (archiso)</h1>
+
+</div>
+
+A second, independent build path turns prismOS into a **macOS-like Xfce live ISO**
+using [archiso](https://wiki.archlinux.org/title/Archiso) and the official Arch
+repositories. It does not touch the ChromiumOS sources and needs no 100 GB
+checkout: the [`build-archiso`](.github/workflows/build-archiso.yml) workflow
+builds it on a standard GitHub-hosted runner (privileged `archlinux` container)
+and publishes the ISO as an artifact.
+
+- Profile: [`archiso/profile/`](archiso/profile/) — Xfce 4.20 (GTK3), WhiteSur Light
+  theme, icons and cursors, Plank dock, rofi Spotlight, LightDM autologin.
+- Build script: [`scripts/build_archiso.sh`](scripts/build_archiso.sh) — static
+  checks with `--check` (any Linux), full build on Arch or in a container.
+- Guide, limits and hardware notes: [`docs/archiso.md`](docs/archiso.md).
+
+The Xfce/GTK3 stack keeps the image on the plain x86-64 baseline of Arch packages
+(no Qt 6 / KDE, whose upstream builds require x86-64-v2 / SSE4.2).
 
 ---
 
@@ -621,6 +647,7 @@ reliable. This is a hardware limit, not a fixable configuration.
 | [`docs/dock-and-launcher.md`](docs/dock-and-launcher.md) | macOS-like shelf, `shelf.json`, policies, squircle theme, global accelerators |
 | [`docs/build-runner.md`](docs/build-runner.md) | self-hosted runner: requirements, setup, CI builds, maintenance, security, Windows hosts |
 | [`docs/build-cloud.md`](docs/build-cloud.md) | GitHub-hosted limits, hourly cloud builder, VM route: building with no local Linux |
+| [`docs/archiso.md`](docs/archiso.md) | archiso path: macOS-like Xfce live ISO, CI/container build, hardware notes |
 | [`kernel/README.md`](kernel/README.md) | kernel splitconfig and the rationale of every fragment |
 | `./scripts/<name>.sh --help` | complete reference of each tool |
 

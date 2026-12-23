@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Plank
+Comment=macOS-like dock
+Exec=plank
+OnlyShowIn=XFCE;
+StartupNotify=false
+Terminal=false
+Hidden=false

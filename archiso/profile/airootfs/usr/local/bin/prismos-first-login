@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  prismOS Arch - first-login polish (idempotent, runs from Xfce autostart)
+# -----------------------------------------------------------------------------
+#  xfdesktop names its backdrop properties after the connected outputs
+#  (eDP-1, HDMI-1, Virtual1...). The skel XML pre-seeds common names; this
+#  script applies the wallpaper to every monitor that actually exists, so the
+#  macOS-style desktop is complete on any machine or VM.
+# =============================================================================
+set -uo pipefail
+
+WALLPAPER="/usr/share/backgrounds/prismos/wallpaper.svg"
+[ -r "${WALLPAPER}" ] || exit 0
+command -v xfconf-query >/dev/null 2>&1 || exit 0
+
+# Give xfdesktop a moment to publish its properties.
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -q 'last-image$' && break
+    sleep 0.3
+done
+
+set_wallpaper() { # set_wallpaper <property-base>
+    local base="$1"
+    xfconf-query -c xfce4-desktop -p "${base}/last-image" -s "${WALLPAPER}" --create -t string 2>/dev/null || return 0
+    xfconf-query -c xfce4-desktop -p "${base}/image-style" -s 5 --create -t int 2>/dev/null || true
+}
+
+# 1. Every backdrop property xfdesktop already registered.
+while IFS= read -r prop; do
+    [ -n "${prop}" ] && xfconf-query -c xfce4-desktop -p "${prop}" -s "${WALLPAPER}" 2>/dev/null || true
+done < <(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'last-image$')
+
+# 2. Every monitor reported by RandR (Xorg output name, e.g. eDP-1, HDMI-1).
+if command -v xrandr >/dev/null 2>&1; then
+    while IFS= read -r mon; do
+        [ -n "${mon}" ] || continue
+        set_wallpaper "/backdrop/screen0/monitor${mon}/workspace0"
+    done < <(xrandr --listmonitors 2>/dev/null | awk 'NR > 1 { print $NF }')
+fi
+
+exit 0

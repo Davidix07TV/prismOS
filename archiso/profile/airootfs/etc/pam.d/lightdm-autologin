@@ -1,0 +1,10 @@
+#%PAM-1.0
+# prismOS Arch live autologin.
+# The stock Arch file only skips the password prompt for members of the
+# "autologin" group. The live image has no password at all, so authentication
+# is permitted directly and account/session checks stay with system-local-login.
+auth        required    pam_env.so
+auth        required    pam_permit.so
+account     include     system-local-login
+password    include     system-local-login
+session     include     system-local-login

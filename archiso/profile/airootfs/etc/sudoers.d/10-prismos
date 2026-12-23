@@ -1,0 +1,3 @@
+# Live session: the prismos user has no password and may use sudo freely.
+prismos ALL=(ALL) NOPASSWD: ALL
+Defaults:prismos !lecture
