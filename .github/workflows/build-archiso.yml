@@ -14,6 +14,9 @@
 #  Triggers: push to main/arena branches and manual workflow_dispatch.
 #  Result:   Actions -> build-archiso -> run -> Artifacts:
 #            prismOS-arch-<run_number> (prismos-<date>-x86_64.iso + .sha256 + .info)
+#  Failures: the script and the "Publish failure details" step emit check-run
+#            annotations with the tail of the build log, so the cause is visible
+#            without opening the (login-protected) job log.
 # =============================================================================
 
 name: build-archiso
@@ -64,11 +67,28 @@ jobs:
           pacman-key --init
           pacman-key --populate archlinux
           pacman -Syu --noconfirm --needed \
-            archiso sassc glib2 libxml2 imagemagick sudo which
+            archiso openssl sassc glib2 libxml2 imagemagick sudo which
 
       - name: Build ISO
+        shell: bash
         run: |
-          ./scripts/build_archiso.sh --out-dir "${GITHUB_WORKSPACE}/out" --verbose
+          set -o pipefail
+          ./scripts/build_archiso.sh --out-dir "${GITHUB_WORKSPACE}/out" --verbose 2>&1 | tee /tmp/build-step.log
+
+      - name: Publish failure details
+        if: failure()
+        shell: bash
+        run: |
+          log=/tmp/build-step.log
+          if [ ! -s "$log" ]; then
+            log="$(ls -t out/build-archiso-*.log 2>/dev/null | head -n1 || true)"
+          fi
+          if [ -n "$log" ] && [ -s "$log" ]; then
+            msg="$(tail -n 80 "$log" | tr -d '\r' | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"
+            echo "::error title=build-archiso log tail::${msg}"
+          else
+            echo "::error title=build-archiso::no build log found"
+          fi
 
       - name: Show artifacts
         if: always()
@@ -79,7 +99,7 @@ jobs:
           done
 
       - name: Upload ISO artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: prismOS-arch-${{ github.run_number }}
           path: |
@@ -91,7 +111,7 @@ jobs:
 
       - name: Upload build log on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: prismOS-arch-build-logs-${{ github.run_number }}
           path: out/build-archiso-*.log

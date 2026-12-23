@@ -42,7 +42,44 @@ THEME_CACHE="${PRISMOS_ARCHISO_THEME_CACHE:-${XDG_CACHE_HOME:-${HOME:-/root}/.ca
 
 log()  { printf '[build_archiso] %s\n' "$*"; }
 warn() { printf '[build_archiso] WARNING: %s\n' "$*" >&2; }
-die()  { printf '[build_archiso] ERROR: %s\n' "$*" >&2; exit 1; }
+
+# In GitHub Actions, emit ::error:: workflow commands so the failure text is
+# visible in the check-run annotations (the job log itself needs a login).
+gh_error() {
+    local msg="$1"
+    if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+        msg="${msg//%/%25}"
+        msg="${msg//$'\r'/}"
+        msg="${msg//$'\n'/%0A}"
+        printf '::error title=build_archiso::%s\n' "${msg}"
+    fi
+}
+
+die() {
+    printf '[build_archiso] ERROR: %s\n' "$*" >&2
+    gh_error "$*"
+    exit 1
+}
+
+# Like die(), but also prints and publishes the tail of a captured log file.
+fail_with_log() { # fail_with_log <message> <logfile>
+    local message="$1" logfile="$2" tailtext=""
+    if [[ -f "${logfile}" ]]; then
+        tailtext="$(tail -n 50 "${logfile}" 2>/dev/null || true)"
+    fi
+    [[ -n "${tailtext}" ]] && printf '%s\n' "${tailtext}" >&2
+    printf '[build_archiso] ERROR: %s\n' "${message}" >&2
+    if [[ -n "${GITHUB_ACTIONS:-}" && -n "${tailtext}" ]]; then
+        local combined="${message}"$'\n'"${tailtext}"
+        local escaped="${combined//%/%25}"
+        escaped="${escaped//$'\r'/}"
+        escaped="${escaped//$'\n'/%0A}"
+        printf '::error title=build_archiso::%s\n' "${escaped}"
+    else
+        gh_error "${message}"
+    fi
+    exit 1
+}
 
 cleanup() {
     if [[ -n "${STAGE_TMP}" && -d "${STAGE_TMP}" ]]; then
@@ -71,7 +108,7 @@ Options:
   -h, --help        Show this help
 
 Build host requirements (inside the Arch container or an Arch machine):
-  pacman -S --needed archiso sassc glib2 libxml2 imagemagick sudo which
+  pacman -S --needed archiso openssl sassc glib2 libxml2 imagemagick sudo which
 
 Result:
   output/archiso/prismos-<YYYY.MM.DD>-x86_64.iso
@@ -257,12 +294,11 @@ stage_themes() {
     mkdir -p "${themes_dest}"
     log "installing WhiteSur GTK/Xfwm4 themes (Light + Dark, sassc)"
     if ! ( cd "${gtk_src}" && bash ./install.sh -d "${themes_dest}" -c light -c dark -o normal -a normal -t default -s standard ) >"${logf}" 2>&1; then
-        tail -n 40 "${logf}" >&2 || true
-        die "WhiteSur-gtk-theme install.sh failed (last 40 log lines above)"
+        fail_with_log "WhiteSur-gtk-theme install.sh failed (last 50 log lines follow)" "${logf}"
     fi
     local variant
     for variant in Light Dark; do
-        [[ -f "${themes_dest}/WhiteSur-${variant}/gtk-3.0/gtk.css" ]] || { tail -n 40 "${logf}" >&2 || true; die "WhiteSur-${variant}: gtk-3.0/gtk.css was not produced"; }
+        [[ -f "${themes_dest}/WhiteSur-${variant}/gtk-3.0/gtk.css" ]] || fail_with_log "WhiteSur-${variant}: gtk-3.0/gtk.css was not produced (log tail follows)" "${logf}"
         [[ -f "${themes_dest}/WhiteSur-${variant}/xfwm4/themerc" ]] || die "WhiteSur-${variant}: xfwm4 theme was not produced"
         [[ -f "${themes_dest}/WhiteSur-${variant}/plank/dock.theme" ]] || die "WhiteSur-${variant}: plank theme was not produced"
     done
@@ -274,8 +310,7 @@ stage_themes() {
     mkdir -p "${icons_dest}"
     log "installing WhiteSur icon theme"
     if ! ( cd "${icon_src}" && bash ./install.sh -d "${icons_dest}" -t default ) >"${logf}" 2>&1; then
-        tail -n 40 "${logf}" >&2 || true
-        die "WhiteSur-icon-theme install.sh failed (last 40 log lines above)"
+        fail_with_log "WhiteSur-icon-theme install.sh failed (last 50 log lines follow)" "${logf}"
     fi
     [[ -f "${icons_dest}/WhiteSur/index.theme" ]] || die "WhiteSur icon theme: index.theme was not produced"
 
@@ -319,7 +354,7 @@ require_build_tools() {
     fi
     if (( ${#missing[@]} > 0 )); then
         printf '[build_archiso] ERROR: missing build tools: %s\n' "${missing[*]}" >&2
-        printf '  On Arch:  sudo pacman -S --needed archiso sassc glib2 libxml2 imagemagick sudo which\n' >&2
+        printf '  On Arch:  sudo pacman -S --needed archiso openssl sassc glib2 libxml2 imagemagick sudo which\n' >&2
         printf '  In CI:    .github/workflows/build-archiso.yml installs them in archlinux:base-devel\n' >&2
         exit 1
     fi
