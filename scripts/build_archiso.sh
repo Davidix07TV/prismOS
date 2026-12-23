@@ -289,9 +289,11 @@ stage_themes() {
     # WhiteSur's installer sets MY_USERNAME from SUDO_USER / logname / USER and
     # runs under `set -Eeo pipefail`. In containers (no SUDO_USER, no login name,
     # USER unset) the empty name makes `getent passwd ""` fail and the script
-    # exits silently before printing anything. Pin the invoking user to a valid
-    # account (root inside the build container, the sudo caller on a desktop).
-    local theme_env=(env "SUDO_USER=${SUDO_USER:-root}" "USER=${USER:-root}")
+    # exits silently before printing anything. It also calls `setterm -cursor`
+    # (through start_animation) and `clear` in its error reporter, which abort
+    # the script when TERM is unset or dumb. Pin a valid account (root inside the
+    # build container, the sudo caller on a desktop) and a usable TERM.
+    local theme_env=(env "SUDO_USER=${SUDO_USER:-root}" "USER=${USER:-root}" "TERM=xterm")
 
     # --- WhiteSur GTK / Xfwm4 / Plank themes: light + dark, normal opacity ----
     fetch_theme "${GTK_THEME_REPO}" "${GTK_THEME_REF}" whitesur-gtk
