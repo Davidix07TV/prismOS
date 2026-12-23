@@ -286,6 +286,12 @@ stage_themes() {
     local themes_dest="${share}/themes"
     local icons_dest="${share}/icons"
     local logf="${STAGE_TMP}/theme-install.log"
+    # WhiteSur's installer sets MY_USERNAME from SUDO_USER / logname / USER and
+    # runs under `set -Eeo pipefail`. In containers (no SUDO_USER, no login name,
+    # USER unset) the empty name makes `getent passwd ""` fail and the script
+    # exits silently before printing anything. Pin the invoking user to a valid
+    # account (root inside the build container, the sudo caller on a desktop).
+    local theme_env=(env "SUDO_USER=${SUDO_USER:-root}" "USER=${USER:-root}")
 
     # --- WhiteSur GTK / Xfwm4 / Plank themes: light + dark, normal opacity ----
     fetch_theme "${GTK_THEME_REPO}" "${GTK_THEME_REF}" whitesur-gtk
@@ -293,7 +299,7 @@ stage_themes() {
     rm -rf -- "${themes_dest}/WhiteSur-Light" "${themes_dest}/WhiteSur-Dark"
     mkdir -p "${themes_dest}"
     log "installing WhiteSur GTK/Xfwm4 themes (Light + Dark, sassc)"
-    if ! ( cd "${gtk_src}" && bash ./install.sh -d "${themes_dest}" -c light -c dark -o normal -a normal -t default -s standard ) >"${logf}" 2>&1; then
+    if ! ( cd "${gtk_src}" && "${theme_env[@]}" bash ./install.sh -d "${themes_dest}" -c light -c dark -o normal -a normal -t default -s standard ) >"${logf}" 2>&1; then
         fail_with_log "WhiteSur-gtk-theme install.sh failed (last 50 log lines follow)" "${logf}"
     fi
     local variant
@@ -309,7 +315,7 @@ stage_themes() {
     rm -rf -- "${icons_dest}/WhiteSur" "${icons_dest}/WhiteSur-light" "${icons_dest}/WhiteSur-dark"
     mkdir -p "${icons_dest}"
     log "installing WhiteSur icon theme"
-    if ! ( cd "${icon_src}" && bash ./install.sh -d "${icons_dest}" -t default ) >"${logf}" 2>&1; then
+    if ! ( cd "${icon_src}" && "${theme_env[@]}" bash ./install.sh -d "${icons_dest}" -t default ) >"${logf}" 2>&1; then
         fail_with_log "WhiteSur-icon-theme install.sh failed (last 50 log lines follow)" "${logf}"
     fi
     [[ -f "${icons_dest}/WhiteSur/index.theme" ]] || die "WhiteSur icon theme: index.theme was not produced"
