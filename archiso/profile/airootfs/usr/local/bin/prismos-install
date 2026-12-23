@@ -331,6 +331,26 @@ configure_system() {
         false
     fi
 
+    # mkarchiso empties /boot in the live airootfs (the live kernel and initramfs
+    # stay on the ISO only), so the copied root has no /boot/vmlinuz-linux-lts.
+    # The linux-lts preset expects that path: restore the kernel image from the
+    # module directory shipped by the linux-lts package.
+    if [[ ! -s "${TARGET}/boot/vmlinuz-linux-lts" ]]; then
+        run mkdir -p "${TARGET}/boot"
+        local kmod copied=0
+        for kmod in "${TARGET}"/usr/lib/modules/*/vmlinuz; do
+            [[ -s "${kmod}" ]] || continue
+            log "copying kernel image ${kmod#"${TARGET}"} -> /boot/vmlinuz-linux-lts"
+            run install -m 0644 -- "${kmod}" "${TARGET}/boot/vmlinuz-linux-lts"
+            copied=1
+            break
+        done
+        if (( copied == 0 )); then
+            log "kernel image missing in ${TARGET}/usr/lib/modules/*/vmlinuz"
+            false
+        fi
+    fi
+
     # The live image boots with the archiso hooks; the installed system needs
     # the standard hooks. mkinitcpio reads every /etc/mkinitcpio.conf.d/*.conf.
     rm -f "${TARGET}/etc/mkinitcpio.conf.d/archiso.conf"

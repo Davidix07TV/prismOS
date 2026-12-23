@@ -194,7 +194,7 @@ What it does:
 | Partitioning | UEFI: GPT with a 1 GiB FAT32 ESP mounted at `/efi` + ext4 root (`/boot` stays on ext4). BIOS: MBR with one bootable ext4 partition |
 | Copy | `rsync` of the live SquashFS (`/run/archiso/airootfs`) to the disk — no package downloads |
 | fstab | `genfstab -U` (UUIDs) |
-| Initramfs | Removes the live `archiso` mkinitcpio drop-in, writes the standard hook set, runs `mkinitcpio -P` |
+| Kernel and initramfs | The live image keeps `/boot` empty (the kernel stays on the ISO), so the installer copies `/usr/lib/modules/<kver>/vmlinuz` to `/boot/vmlinuz-linux-lts`; it removes the live `archiso` mkinitcpio drop-in, writes the standard hook set and runs `mkinitcpio -P` |
 | Services | Enables `lightdm`, `NetworkManager`, `bluetooth`, `systemd-timesyncd`; new `machine-id`; `/etc/hosts` |
 | Bootloader | **GRUB**: `grub-install --efi-directory=/efi` for `x86_64-efi` (NVRAM entry `prismOS` + `EFI/BOOT/BOOTX64.EFI` fallback) or `i386-pc` (MBR), then `grub-mkconfig` with a 3 s menu, `quiet` boot and distributor `prismOS` |
 | Accounts | Same as live: autologin as `prismos`, locked password, passwordless `sudo`; set one with `passwd` if you want password prompts |

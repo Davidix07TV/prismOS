@@ -314,7 +314,8 @@ PY
     local needle
     for needle in '/run/archiso/airootfs' 'sfdisk' 'mkfs.ext4' 'mkfs.vfat' 'genfstab' \
                   'rsync' 'arch-chroot' 'mkinitcpio -P' 'grub-install --target=i386-pc' \
-                  'grub-install --target=x86_64-efi' 'grub-mkconfig' 'systemctl enable lightdm.service'; do
+                  'grub-install --target=x86_64-efi' 'grub-mkconfig' 'systemctl enable lightdm.service' \
+                  '/usr/lib/modules/*/vmlinuz' '/boot/vmlinuz-linux-lts'; do
         grep -qF -- "${needle}" "${installer}" || die "prismos-install: expected step missing: ${needle}"
     done
     for f in grub efibootmgr rsync zenity arch-install-scripts dosfstools e2fsprogs archlinux-keyring pacman-mirrorlist; do
